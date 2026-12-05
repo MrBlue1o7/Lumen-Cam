@@ -1,0 +1,23 @@
+[Unit]
+Description=Enhance Cam LAN image upscaler
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=enhance
+Group=enhance
+WorkingDirectory=/opt/enhance-cam/server
+EnvironmentFile=/etc/enhance-cam/server.env
+ExecStart=/usr/bin/systemd-inhibit --what=sleep --mode=block --why=EnhanceCam /opt/enhance-cam/.venv/bin/python app.py
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/enhance-cam
+
+[Install]
+WantedBy=multi-user.target

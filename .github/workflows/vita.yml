@@ -1,0 +1,32 @@
+name: Build Lumen Cam VPK
+on:
+  workflow_dispatch:
+  push:
+    paths: ['vita/**', '.github/workflows/vita.yml']
+  pull_request:
+    paths: ['vita/**', '.github/workflows/vita.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install VitaSDK
+        run: |
+          git clone --depth=1 https://github.com/vitasdk/vdpm.git "$RUNNER_TEMP/vdpm"
+          "$RUNNER_TEMP/vdpm/bootstrap-vitasdk.sh" --install-dir "$RUNNER_TEMP/vitasdk"
+          echo "VITASDK=$RUNNER_TEMP/vitasdk" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/vitasdk/bin" >> "$GITHUB_PATH"
+      - name: Install target libraries
+        run: vdpm install libvita2d libjpeg-turbo curl jansson libwebp libpng freetype
+      - name: Build VPK
+        run: |
+          cmake -S vita -B build-vita -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-vita --parallel
+          unzip -t build-vita/LumenCam.vpk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LumenCam-VPK
+          path: build-vita/LumenCam.vpk
+          if-no-files-found: error
