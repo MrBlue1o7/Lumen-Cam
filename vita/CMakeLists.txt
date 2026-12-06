@@ -32,6 +32,7 @@ target_link_libraries(lumen PRIVATE
     SceCamera_stub SceCtrl_stub SceTouch_stub SceRtc_stub SceDisplay_stub
     SceGxm_stub ScePgf_stub ScePvf_stub SceCommonDialog_stub SceIme_stub SceSysmodule_stub
     SceNet_stub SceNetCtl_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceIofilemgr_stub
+    SceSharedFb_stub SceAppMgr_stub
     -Wl,--end-group)
 
 vita_create_self(eboot.bin lumen)
