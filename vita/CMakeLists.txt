@@ -11,9 +11,13 @@ include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+set(CMAKE_POSITION_INDEPENDENT_CODE OFF)
+
 add_executable(lumen src/main.c src/ui.c src/settings.c src/gallery.c src/camera.c src/util.c
     src/image.c src/enhance.c src/merge.c src/pano.c src/cloud.c src/worker.c)
 target_compile_options(lumen PRIVATE -O2 -Wall -Wextra)
+target_compile_options(lumen PRIVATE -fno-pic -fno-pie)
+target_link_options(lumen PRIVATE -no-pie)
 
 # libcurl (vdpm "curl") is built against OpenSSL 1.1.1, so it carries its own TLS instead of
 # Sony's 2014 stack. Ask pkg-config for its exact static dependency list; fall back to a known set.
