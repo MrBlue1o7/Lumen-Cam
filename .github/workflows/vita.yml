@@ -19,6 +19,8 @@ jobs:
           echo "VITASDK=$RUNNER_TEMP/vitasdk" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/vitasdk/bin" >> "$GITHUB_PATH"
       - name: Install target libraries
+        env:
+          VDPM_NONINTERACTIVE: 1
         run: vdpm install libvita2d libjpeg-turbo curl jansson libwebp libpng freetype
       - name: Build VPK
         run: |
