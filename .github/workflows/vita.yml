@@ -22,6 +22,51 @@ jobs:
         env:
           VDPM_NONINTERACTIVE: 1
         run: vdpm install libvita2d libjpeg-turbo curl jansson libwebp libpng freetype
+      # VitaSDK 2026.08 ships jansson 2.15.1 with -fPIC, which leaves
+      # R_ARM_BASE_PREL (reloc type 25) in libjansson.a. vita-elf-create
+      # rejects that type, so rebuild the same upstream tarball without PIC
+      # and replace the SDK archive.
+      - name: Rebuild jansson without PIC
+        run: |
+          set -euo pipefail
+          tarball="$RUNNER_TEMP/jansson-2.15.1.tar.gz"
+          src="$RUNNER_TEMP/jansson-2.15.1"
+          build="$RUNNER_TEMP/jansson-nopic-build"
+          url="https://github.com/akheron/jansson/releases/download/v2.15.1/jansson-2.15.1.tar.gz"
+          expected="0c7114dc0b2d22a670724a1f95922029d7077c19dbf79a584cb8084d2f267f2f"
+          curl -fsSL -o "$tarball" "$url"
+          echo "$expected  $tarball" | sha256sum --check --strict
+          rm -rf "$src" "$build"
+          tar -xzf "$tarball" -C "$RUNNER_TEMP"
+          cmake_lists="$src/CMakeLists.txt"
+          count="$(grep -c 'POSITION_INDEPENDENT_CODE true' "$cmake_lists")"
+          if [ "$count" -ne 1 ]; then
+            echo "error: expected exactly one POSITION_INDEPENDENT_CODE true in jansson CMakeLists.txt, found $count" >&2
+            exit 1
+          fi
+          sed -i 's/POSITION_INDEPENDENT_CODE true)/POSITION_INDEPENDENT_CODE false)/' "$cmake_lists"
+          cmake -S "$src" -B "$build" \
+            -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=OFF \
+            -DCMAKE_C_FLAGS="-fno-pic -fno-pie" \
+            -DJANSSON_BUILD_DOCS=OFF \
+            -DJANSSON_EXAMPLES=OFF \
+            -DJANSSON_WITHOUT_TESTS=ON
+          cmake --build "$build" --parallel
+          lib="$build/lib/libjansson.a"
+          if [ ! -s "$lib" ]; then
+            echo "error: expected $lib after the jansson build" >&2
+            exit 1
+          fi
+          if arm-vita-eabi-readelf -W -r "$lib" | grep -E -q 'R_ARM_BASE_PREL|R_ARM_GOT_BREL'; then
+            echo "error: rebuilt libjansson.a still contains PIC relocations" >&2
+            arm-vita-eabi-readelf -W -r "$lib" | grep -E 'R_ARM_BASE_PREL|R_ARM_GOT_BREL' >&2
+            exit 1
+          fi
+          dest="$VITASDK/arm-vita-eabi/lib/libjansson.a"
+          cp -f "$lib" "$dest"
+          test -s "$dest"
       - name: Build VPK
         run: |
           cmake -S vita -B build-vita -DCMAKE_BUILD_TYPE=Release
